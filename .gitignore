@@ -1,0 +1,64 @@
+# ===========================
+# IntelliJ IDEA
+# ===========================
+.idea/
+*.iws
+*.iml
+*.ipr
+out/
+.idea_modules/
+
+# IntelliJ IDEA - Editor-based HTTP Client
+.idea/httpRequests/
+
+# IntelliJ IDEA - Shelf
+.idea/shelf/
+
+# ===========================
+# Maven
+# ===========================
+target/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+# ===========================
+# Spring Boot
+# ===========================
+application-local.properties
+application-local.yml
+application-secret.properties
+
+# ===========================
+# Logs
+# ===========================
+*.log
+logs/
+spring.log
+
+# ===========================
+# OS-specific files
+# ===========================
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# ===========================
+# Environment and secrets
+# ===========================
+.env
+.env.*
+secrets.properties
+
+# ===========================
+# H2 database files (if file-based)
+# ===========================
+*.db
+*.mv.db
+*.trace.db
