@@ -12,8 +12,6 @@ import org.springframework.web.bind.annotation.*;
 import java.time.LocalDateTime;
 import java.util.List;
 
-// MISTAKE #5 (continued): Returns JPA entities (Order) directly instead of DTOs.
-
 @RestController
 @RequestMapping("/api/orders")
 public class OrderController {
@@ -21,18 +19,11 @@ public class OrderController {
     @Autowired
     private OrderService orderService;
 
-    // MISTAKE #10: Repository injected directly into a Controller, bypassing the Service layer.
-    // Controllers should only interact with Services, never with Repositories.
-    // This violates MVC/layered architecture and duplicates data-access logic
-    // that should live in OrderService or ProductService.
     @Autowired
     private ProductRepository productRepository;
 
     @GetMapping
     public List<Order> getAllOrders() {
-        // MISTAKE #4 (N+1 triggered here): getAllOrders() returns Order entities
-        // with lazy-loaded items. Jackson will serialize each order's items list,
-        // triggering one additional SQL query per order in the result set.
         return orderService.getAllOrders();
     }
 
@@ -41,7 +32,6 @@ public class OrderController {
         try {
             return ResponseEntity.ok(orderService.getOrderById(id));
         } catch (Exception e) {
-            // MISTAKE #9 (continued): Generic catch silences the actual cause.
             return ResponseEntity.notFound().build();
         }
     }
@@ -56,16 +46,11 @@ public class OrderController {
         return orderService.getOrdersByStatus(status);
     }
 
-    // MISTAKE (Business logic in Controller): Price calculation and status assignment
-    // belong in the Service layer. The controller should only handle HTTP concerns
-    // (parsing request, returning response). Having this logic here makes it
-    // untestable without standing up the full HTTP layer.
     @PostMapping
     public Order createOrder(@RequestBody Order order) {
         double total = 0;
 
         for (OrderItem item : order.getItems()) {
-            // MISTAKE #10 (continued): Accessing ProductRepository directly from the controller.
             Product product = productRepository.findById(item.getProductId()).get();
 
             item.setUnitPrice(product.getPrice());
@@ -76,7 +61,6 @@ public class OrderController {
         }
 
         order.setTotalAmount(total);
-        // MISTAKE #3 (continued): Hardcoded magic string for status.
         order.setStatus("PENDING");
         order.setCreatedAt(LocalDateTime.now());
 
