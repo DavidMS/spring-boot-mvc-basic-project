@@ -28,6 +28,5 @@ public class OrderItem {
 
     private Integer quantity;
 
-    // MISTAKE #2 (continued): Double instead of BigDecimal for monetary values.
     private Double unitPrice;
 }
