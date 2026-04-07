@@ -1,23 +1,30 @@
 package com.example.store.repository;
 
 import com.example.store.model.Order;
+import com.example.store.model.OrderStatus;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
 
-// MISTAKE #4 (N+1 fix missing): The correct approach would be to add a JPQL query
-// with JOIN FETCH to load orders and their items in a single SQL query:
-//
-//   @Query("SELECT o FROM Order o JOIN FETCH o.items WHERE o.customerEmail = :email")
-//   List<Order> findByCustomerEmailWithItems(@Param("email") String email);
-//
-// Without it, every access to order.getItems() fires an additional query.
-
 @Repository
 public interface OrderRepository extends JpaRepository<Order, Long> {
 
-    List<Order> findByCustomerEmail(String customerEmail);
+    // FIX #4: @EntityGraph eagerly loads the 'items' collection in the same query
+    // that fetches the list of orders. This collapses what was N+1 queries (1 for
+    // orders + 1 per order for items) into a single SQL JOIN.
+    // MISTAKE #4 was: orderRepository.findAll() returning lazy-loaded Orders, causing
+    // Jackson to trigger a separate query per order during JSON serialization.
+    @EntityGraph(attributePaths = "items")
+    @Query("SELECT DISTINCT o FROM Order o")
+    List<Order> findAllWithItems();
 
-    List<Order> findByStatus(String status);
+    // FIX #3 (continued): Method signature uses OrderStatus enum instead of String.
+    // Spring Data JPA automatically handles the enum-to-column mapping.
+    // MISTAKE #3 was: List<Order> findByStatus(String status);
+    List<Order> findByStatus(OrderStatus status);
+
+    List<Order> findByCustomerEmail(String customerEmail);
 }

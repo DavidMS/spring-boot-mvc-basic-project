@@ -6,6 +6,8 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
 
+import java.math.BigDecimal;
+
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -28,6 +30,9 @@ public class OrderItem {
 
     private Integer quantity;
 
-    // MISTAKE #2 (continued): Double instead of BigDecimal for monetary values.
-    private Double unitPrice;
+    // FIX #2: BigDecimal instead of Double for the unit price.
+    // Monetary values stored with floating-point types accumulate rounding errors
+    // that compound across calculations (e.g., subtotals, taxes, totals).
+    // MISTAKE #2 was: private Double unitPrice;
+    private BigDecimal unitPrice;
 }

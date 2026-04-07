@@ -1,70 +1,74 @@
 package com.example.store.controller;
 
-import com.example.store.model.Product;
+import com.example.store.dto.ProductRequestDTO;
+import com.example.store.dto.ProductResponseDTO;
 import com.example.store.service.ProductService;
-import org.springframework.beans.factory.annotation.Autowired;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-// MISTAKE #5: The controller returns JPA entities directly instead of DTOs.
-// This exposes the internal database structure, makes API and DB schema tightly
-// coupled, and can leak sensitive or irrelevant fields to API consumers.
-// The correct approach is to use separate DTO (Data Transfer Object) classes.
+// FIX #5: Controller now works exclusively with DTOs (ProductRequestDTO / ProductResponseDTO).
+// The JPA entity (Product) never crosses the HTTP boundary.
+// MISTAKE #5 was: methods returned Product entities directly.
 
 @RestController
 @RequestMapping("/api/products")
 public class ProductController {
 
-    // MISTAKE #6 (continued): Field injection instead of constructor injection.
-    @Autowired
-    private ProductService productService;
+    // FIX #6: Constructor injection — field is final, no @Autowired annotation needed.
+    // Spring detects the single constructor automatically.
+    // MISTAKE #6 was:
+    //   @Autowired
+    //   private ProductService productService;
+    private final ProductService productService;
+
+    public ProductController(ProductService productService) {
+        this.productService = productService;
+    }
 
     @GetMapping
-    public List<Product> getAllProducts() {
+    public List<ProductResponseDTO> getAllProducts() {
         return productService.getAllProducts();
     }
 
+    // FIX #9: No try/catch here. If the service throws ResponseStatusException (e.g., 404),
+    // GlobalExceptionHandler intercepts it and returns the correct HTTP response.
+    // MISTAKE #9 was:
+    //   try { ... } catch (Exception e) { return ResponseEntity.notFound().build(); }
+    // That silenced all errors, mapped every exception to 404, and hid real bugs.
     @GetMapping("/{id}")
-    public ResponseEntity<Product> getProductById(@PathVariable Long id) {
-        // MISTAKE #9: No exception handling. When ProductService throws
-        // NoSuchElementException (due to MISTAKE #7), this method propagates
-        // a 500 Internal Server Error instead of a clean 404 Not Found.
-        // A @ControllerAdvice with proper exception mapping should be added.
-        try {
-            Product product = productService.getProductById(id);
-            return ResponseEntity.ok(product);
-        } catch (Exception e) {
-            // MISTAKE #9 (continued): Catching generic Exception hides all
-            // error details. Specific exceptions should be caught and mapped
-            // to meaningful HTTP status codes.
-            return ResponseEntity.notFound().build();
-        }
+    public ResponseEntity<ProductResponseDTO> getProductById(@PathVariable Long id) {
+        return ResponseEntity.ok(productService.getProductById(id));
     }
 
     @GetMapping("/category/{category}")
-    public List<Product> getProductsByCategory(@PathVariable String category) {
+    public List<ProductResponseDTO> getProductsByCategory(@PathVariable String category) {
         return productService.getProductsByCategory(category);
     }
 
     @GetMapping("/available")
-    public List<Product> getAvailableProducts() {
+    public List<ProductResponseDTO> getAvailableProducts() {
         return productService.getAvailableProducts();
     }
 
-    // MISTAKE #1 (continued): No @Valid annotation on @RequestBody.
-    // Without it, constraint annotations on Product fields (if they existed)
-    // would be ignored entirely. Any payload, including nulls and negatives,
-    // is accepted and passed to the service.
+    // FIX #1: @Valid activates the constraint annotations declared in ProductRequestDTO.
+    // If any field is invalid, Spring returns 400 with field-level errors via
+    // GlobalExceptionHandler before the service method is ever called.
+    // MISTAKE #1 was: @RequestBody Product product — no @Valid, no constraints on Product,
+    // so any payload was accepted without checks.
     @PostMapping
-    public Product createProduct(@RequestBody Product product) {
-        return productService.createProduct(product);
+    public ProductResponseDTO createProduct(@Valid @RequestBody ProductRequestDTO dto) {
+        return productService.createProduct(dto);
     }
 
+    // FIX #1 (continued): @Valid on the update request body as well.
+    // MISTAKE #1 was: @RequestBody Product product with no validation.
     @PutMapping("/{id}")
-    public Product updateProduct(@PathVariable Long id, @RequestBody Product product) {
-        return productService.updateProduct(id, product);
+    public ProductResponseDTO updateProduct(@PathVariable Long id,
+                                            @Valid @RequestBody ProductRequestDTO dto) {
+        return productService.updateProduct(id, dto);
     }
 
     @DeleteMapping("/{id}")

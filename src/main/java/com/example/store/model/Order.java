@@ -5,13 +5,10 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-
-// MISTAKE #3: Using a plain String for the order status instead of an Enum.
-// There is no compile-time enforcement of valid values. A typo like "PENDNG"
-// would be silently accepted and stored in the database.
 
 @Data
 @NoArgsConstructor
@@ -28,18 +25,25 @@ public class Order {
 
     private String customerEmail;
 
-    // MISTAKE #3 (continued): Should be an Enum, e.g.: OrderStatus { PENDING, PROCESSING, SHIPPED, CANCELLED }
-    private String status;
+    // FIX #3: Using the OrderStatus enum instead of a plain String.
+    // The compiler now enforces that only PENDING, PROCESSING, SHIPPED, or CANCELLED
+    // can be stored. Typos become compile-time errors, not silent data corruption.
+    // @Enumerated(EnumType.STRING) stores the enum name (e.g., "PENDING") in the DB column,
+    // making it human-readable and safe to query.
+    // MISTAKE #3 was: private String status;
+    @Enumerated(EnumType.STRING)
+    private OrderStatus status;
 
-    // MISTAKE #2 (continued): Double used for monetary amount instead of BigDecimal.
-    private Double totalAmount;
+    // FIX #2: BigDecimal for exact monetary arithmetic.
+    // MISTAKE #2 was: private Double totalAmount;
+    private BigDecimal totalAmount;
 
     private LocalDateTime createdAt;
 
-    // MISTAKE #4 (N+1 origin): FetchType.LAZY is the default for @OneToMany.
-    // When this entity is serialized directly in a REST response (see MISTAKE #5),
-    // Jackson will trigger a separate SQL query for each Order's items list —
-    // the classic N+1 query problem.
+    // FIX #4 (entity side): The relationship itself stays the same.
+    // The N+1 fix is applied at the repository query level (see OrderRepository).
+    // Without the JOIN FETCH query, Jackson serializing this lazy collection
+    // triggers one extra SQL query per Order — the classic N+1 problem.
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<OrderItem> items = new ArrayList<>();
 }
